@@ -132,10 +132,11 @@ func (in *UpdateMangaStatusInput) ToURLValues() url.Values {
 	if len(in.Tags) > 0 {
 		values.Set("tags", strings.Join(in.Tags, ","))
 	}
-	if in.StartDate != nil && *in.StartDate != "" {
+	// A non-nil empty date explicitly removes it; nil leaves it unchanged.
+	if in.StartDate != nil {
 		values.Set("start_date", *in.StartDate)
 	}
-	if in.FinishDate != nil && *in.FinishDate != "" {
+	if in.FinishDate != nil {
 		values.Set("finish_date", *in.FinishDate)
 	}
 
@@ -144,7 +145,7 @@ func (in *UpdateMangaStatusInput) ToURLValues() url.Values {
 
 // Search searches for manga by title keywords.
 func (s *MangaService) Search(ctx context.Context, query string, opts ...ListOption) (*MangaList, *Response, error) {
-	trimmed := strings.TrimSpace(query)
+	trimmed := searchQuery(query)
 	if trimmed == "" {
 		return nil, nil, fmt.Errorf("mal: manga search query cannot be empty")
 	}
@@ -231,6 +232,9 @@ func (s *MangaService) UpdateStatus(ctx context.Context, mangaID int, input *Upd
 	resp, err := s.client.doRequest(ctx, http.MethodPatch, path, body, "application/x-www-form-urlencoded", &result)
 	if err != nil {
 		return nil, resp, fmt.Errorf("mal: update manga status: %w", err)
+	}
+	if result.Status == "" {
+		return nil, resp, fmt.Errorf("mal: update manga status: response omitted status")
 	}
 
 	return &result, resp, nil

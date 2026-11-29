@@ -83,10 +83,11 @@ func (in *UpdateStatusInput) ToURLValues() url.Values {
 	if in.Comments != nil {
 		values.Set("comments", *in.Comments)
 	}
-	if in.StartDate != nil && *in.StartDate != "" {
+	// A non-nil empty date explicitly removes it; nil leaves it unchanged.
+	if in.StartDate != nil {
 		values.Set("start_date", *in.StartDate)
 	}
-	if in.FinishDate != nil && *in.FinishDate != "" {
+	if in.FinishDate != nil {
 		values.Set("finish_date", *in.FinishDate)
 	}
 
@@ -136,6 +137,9 @@ func (s *AnimeService) UpdateStatus(ctx context.Context, animeID int, input *Upd
 	resp, err := s.client.doRequest(ctx, http.MethodPatch, path, body, "application/x-www-form-urlencoded", &result)
 	if err != nil {
 		return nil, resp, fmt.Errorf("mal: update anime status: %w", err)
+	}
+	if result.Status == "" {
+		return nil, resp, fmt.Errorf("mal: update anime status: response omitted status")
 	}
 
 	return &result, resp, nil
